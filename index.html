@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EAA-Scan — Web &amp; PDF Accessibility Pre-Flight Diagnostic</title>
+<style>
+:root{--bg:#f6f8fb;--panel:#ffffff;--panel2:#f2f5f9;--line:#d7e0ea;--ink:#1a2433;--muted:#5b6a7d;
+--brand:#1f6a5a;--brand2:#e8f3f0;--amber:#b86a00;--red:#c94a4a;--green:#1f8a63;--blue:#2f6fda;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+.skip{position:absolute;left:-9999px;top:8px;background:var(--brand);color:#fff;padding:8px 12px;border-radius:6px;z-index:10;font-weight:700}
+.skip:focus{left:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,#1f6a5a,#2f8f7a);display:grid;place-items:center;font-weight:800;color:#fff;letter-spacing:-1px;font-size:14px}
+h1{font-size:24px;margin:0;letter-spacing:-.02em;color:#16202e}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.tag{font:600 11px/1 var(--mono);color:var(--brand);border:1px solid #b9d9d1;background:var(--brand2);border-radius:99px;padding:7px 11px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 1px 2px rgba(20,30,40,.04)}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--brand);margin:0 0 14px}
+label{display:block;font-size:13px;color:#344256;margin:0 0 6px;font-weight:600}
+input[type=text],input[type=email],textarea,select{width:100%;background:#fff;border:1px solid #c8d5e3;color:var(--ink);border-radius:8px;padding:11px 12px;font:15px/1.5 inherit}
+textarea{min-height:150px;resize:vertical;font-family:var(--mono);font-size:13px}
+input:focus,textarea:focus,select:focus{outline:2px solid #2f8f7a;outline-offset:1px;border-color:#2f8f7a}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--brand);color:#fff;border:0;border-radius:8px;padding:12px 20px;font-weight:700;font-size:15px;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #c8d5e3;font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:26px 0 14px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;color:var(--muted);padding:10px 14px;cursor:pointer;font-weight:600;font-size:14px;border-bottom:2px solid transparent}
+.tab.on,.tab:focus-visible{color:var(--brand);border-bottom-color:var(--brand);outline:2px solid var(--brand);outline-offset:-2px}
+.pane{display:none}.pane.on{display:block}
+.scorebox{display:flex;align-items:center;gap:22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin:18px 0;box-shadow:0 1px 2px rgba(20,30,40,.04)}
+.dial{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:27px;font-weight:800;border:6px solid var(--red);flex:none;background:#fff;color:#1a2433}
+.dial.at-risk{border-color:#e0a12a}.dial.pass{border-color:var(--green)}
+.status{font-size:20px;font-weight:700;color:#16202e}
+.stats{color:var(--muted);font-size:13px;margin-top:6px}
+.finding{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:16px 18px;margin-bottom:10px}
+.finding .top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.badge{font:700 10px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:6px 8px;border-radius:5px}
+.b-Blocker{background:#fde8e8;color:#a83232}.b-High{background:#fff3dd;color:#9a5a00}
+.b-Medium{background:#eaf2ff;color:#2b5ea8}.b-Low{background:#e9f7f1;color:#1f7a57}
+.code{font:11px/1 var(--mono);color:var(--muted)}
+.finding h3{margin:0;font-size:16px;color:#16202e}
+.meta{color:var(--muted);font-size:13px;margin:8px 0}
+.meta b{color:var(--ink);font-weight:600}
+.fix{background:#f2faf7;border-left:4px solid var(--green);padding:10px 12px;border-radius:0 6px 6px 0;font-size:14px;color:#1f3a31}
+pre.doc{white-space:pre-wrap;background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:18px;font:13px/1.7 var(--mono);color:#243244}
+.drop{border:1.5px dashed #9fb5a9;border-radius:10px;padding:18px;text-align:center;color:#3f5a50;font-size:14px;cursor:pointer;background:#f7fbf9}
+.drop:hover{border-color:var(--brand);color:var(--ink);background:#eef7f4}
+.filelist{font:12px var(--mono);color:#1f7a57;margin-top:8px}
+.empty{color:var(--muted);padding:28px;text-align:center;border:1px dashed var(--line);border-radius:10px;background:#fff}
+.note{background:#f4f8ff;border:1px solid #d7e5fb;border-radius:10px;padding:14px 16px;font-size:14px;color:#2b3f5c;margin:12px 0}
+.note.good{background:#f2faf7;border-color:#cfe7dc;color:#1f3a31}
+.steps{margin:8px 0 0 18px;padding:0;color:#344256}.steps li{margin:6px 0}
+.modebox{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+@media(max-width:760px){.modebox{grid-template-columns:1fr}.row{grid-template-columns:1fr}}
+.mode{border:1px solid var(--line);border-radius:10px;padding:14px;background:#fbfcfe}
+.mode h3{margin:0 0 6px;font-size:14px;color:#16202e}
+.mode p{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:4px 8px;border-radius:99px;background:var(--brand2);color:var(--brand);margin-bottom:8px}
+footer{margin-top:44px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:16px}
+.small{font-size:12px;color:var(--muted)}
+@media print{body{background:#fff;color:#111}.wrap{max-width:none}.card,.finding,.scorebox{border-color:#ccc;background:#fff}.tabs,.actions,header .tag,.no-print{display:none}.pane{display:block!important}h1,.status{color:#111}.fix{background:#f2f7f4;color:#111}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to diagnostic</a>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="mark" aria-hidden="true">EAA</div><div><h1 id="hdr">EAA-Scan</h1><div class="sub">European Accessibility Act · Web &amp; PDF Pre-Flight Diagnostic</div></div></div>
+  <div class="tag">NO ACCOUNT · NO INSTALL · v1.3</div>
+</header>
+
+<main id="main">
+<div class="tabs no-print" role="tablist" aria-label="EAA-Scan sections">
+  <button class="tab on" role="tab" aria-selected="true" aria-controls="pane-scan" id="tab-scan" data-tab="scan">1 · Diagnostic</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pane-checklist" id="tab-checklist" data-tab="checklist" tabindex="-1">2 · Priority Checklist</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pane-pdfsop" id="tab-pdfsop" data-tab="pdfsop" tabindex="-1">3 · PDF Tagging SOP</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pane-rfi" id="tab-rfi" data-tab="rfi" tabindex="-1">4 · Vendor RFI</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pane-help" id="tab-help" data-tab="help" tabindex="-1">5 · How to use</button>
+</div>
+
+<section class="pane on" id="pane-scan" role="tabpanel" aria-labelledby="tab-scan">
+  <div class="note good" style="margin-bottom:16px"><b>How to use this (30 seconds):</b> enter your page URL and click <b>Scan this URL</b> — or click <b>Load sample storefront</b> to see an example report first. Then download the PDF report / CSV fix tracker. <span class="small">Automated pre-flight only, not a legal certificate.</span></div>
+  <div class="grid">
+    <div class="card">
+      <h2>Organisation &amp; evidence header</h2>
+      <div class="row">
+        <div><label for="company">Company name</label><input id="company" type="text" placeholder="Acme GmbH"></div>
+        <div><label for="country">EU country</label><select id="country">
+          <option value="Germany">Germany</option><option value="France">France</option>
+          <option value="Sweden">Sweden</option><option value="Netherlands">Netherlands</option>
+          <option value="Spain">Spain</option><option value="Italy">Italy</option>
+          <option value="Belgium">Belgium</option><option value="Poland">Poland</option>
+          <option value="Finland">Finland</option><option value="Ireland">Ireland</option>
+          <option value="Austria">Austria</option><option value="Other EU">Other EU</option>
+        </select></div>
+      </div>
+      <label for="contact">Accessibility feedback email</label>
+      <input id="contact" type="email" placeholder="accessibility@company.com">
+      <p class="hint">Used to pre-fill your publishable accessibility statement.</p>
+      <label style="margin-top:12px" for="brand">White-label prepared-by (agency only)</label>
+      <input id="brand" type="text" placeholder="Optional: Your Agency Name">
+      <label style="margin-top:12px" for="license">Buyer licence / order reference (traceability stamp)</label>
+      <input id="license" type="text" placeholder="Optional: Gumroad order or licence key">
+    </div>
+    <div class="card">
+      <h2>What to scan</h2>
+      <div class="modebox">
+        <div class="mode">
+          <div class="pill">Easiest</div>
+          <h3>Scan a page by URL</h3>
+          <p>Type the page address and click <b>Scan this URL</b>. The page is fetched once to run the check. Public pages only.</p>
+        </div>
+        <div class="mode">
+          <div class="pill">Works offline</div>
+          <h3>Paste page source</h3>
+          <p>Open your page, press <b>Ctrl+U</b> (Windows) or <b>Cmd+Option+U</b> (Mac) to view page source, Select all, Copy, then paste below.</p>
+        </div>
+      </div>
+      <label for="urls" style="margin-top:14px">Page URL to scan (or paste for the report header)</label>
+      <input id="urls" type="text" placeholder="https://shop.example.com">
+      <div class="actions no-print" style="margin:10px 0 0">
+        <button class="btn sec" id="scan-url" type="button">Scan this URL</button>
+        <button class="btn sec" id="sample">Load sample storefront</button>
+      </div>
+      <p class="hint" id="fetch-note">When you click “Scan this URL”, the public page HTML is fetched through the site’s scan service to run the check. Nothing is stored. If it can’t be fetched (blocked/private/login-only), paste the page source below instead.</p>
+      <label style="margin-top:14px" for="html">Page HTML source (paste here — optional when using “Scan this URL”)</label>
+      <textarea id="html" placeholder="Paste page source here (Ctrl+U → Select all → Copy)"></textarea>
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose customer-facing PDFs">Drop customer-facing PDFs here or click / press Enter to select (invoices, T&amp;Cs, catalogues, manuals)</div>
+      <input id="pdfs" type="file" accept="application/pdf,.pdf" multiple class="no-print" aria-label="Select PDF files" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <div class="filelist" id="filelist" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="actions no-print">
+    <button class="btn" id="run">Run diagnostic (use pasted source / PDFs)</button>
+    <button class="btn sec" id="dl-pdf" disabled>Download PDF report</button>
+    <button class="btn sec" id="dl-csv" disabled>Download CSV tracker</button>
+    <button class="btn sec" id="dl-stmt" disabled>Download statement</button>
+    <button class="btn sec" id="print" disabled>Print / Save PDF</button>
+  </div>
+  <div id="results" aria-live="polite"></div>
+</section>
+
+<section class="pane" id="pane-checklist" role="tabpanel" aria-labelledby="tab-checklist"><h2 style="color:var(--brand);font-size:16px;text-transform:none;letter-spacing:0">Manual checks (a scanner can't test these)</h2>
+<p class="hint" style="margin-bottom:12px">After you fix the scan findings, go through this list as well. These are things a real person must confirm.</p><pre class="doc" id="doc-checklist"></pre></section>
+<section class="pane" id="pane-pdfsop" role="tabpanel" aria-labelledby="tab-pdfsop"><h2 style="color:var(--brand);font-size:16px;text-transform:none;letter-spacing:0">How to fix a PDF (step by step)</h2>
+<p class="hint" style="margin-bottom:12px">Use this when the report flags an untagged or unreadable PDF (invoices, terms, manuals, catalogues).</p><pre class="doc" id="doc-pdfsop"></pre></section>
+<section class="pane" id="pane-rfi" role="tabpanel" aria-labelledby="tab-rfi"><h2 style="color:var(--brand);font-size:16px;text-transform:none;letter-spacing:0">Questions to ask your web agency or vendor</h2>
+<p class="hint" style="margin-bottom:12px">Copy/paste these questions into an email to the people who built or maintain your store.</p><pre class="doc" id="doc-rfi"></pre></section>
+<section class="pane" id="pane-help" role="tabpanel" aria-labelledby="tab-help"><pre class="doc" id="doc-help"></pre></section>
+</main>
+
+<footer>
+<p><a href="#a11y-note">Accessibility statement for this tool</a> · EAA-Scan v1.3 · Deterministic pre-flight against EN 301 549 / WCAG 2.1 AA legal-blocker checks.
+Automated testing is not a full conformance audit; manual and assistive-technology verification and legal review are required.
+EAA obligations applied from 28 June 2025 (Directive (EU) 2019/882).</p>
+<details id="a11y-note">
+  <summary>Accessibility statement &amp; known limitations</summary>
+  <p>This tool uses labelled form fields, a skip link, keyboard-navigable tabs, visible focus outlines, and escaped result text. When you use "Scan this URL" on the hosted demo, the public page HTML is fetched through the scan service to run the check and is not stored; the scan itself runs in your browser. Known limitations: results are a colour-coded visual layout and should also be reviewed via the downloadable CSV tracker; report PDFs are tagged but should be checked in Acrobat Full Check before being relied on as conformance evidence. This is an automated pre-flight, not a legal certificate. Feedback: the contact address from your purchase receipt.</p>
+</details>
+</footer>
+</div>
+
+<script>
+const STMT=["accessibility","barrierefreiheit","accessibilite","accessibilité","tillganglighet","tillgänglighet","toegankelijkheid","accesibilidad","accessibilita","accessibilità","saavutettavuus","dostepnosc","dostępność","pristupnost","a11y"];
+const AUTH={Germany:"MLBF (Marktüberwachungsstelle der Länder für die Barrierefreiheit)",France:"DGCCRF / Ministère de l'Économie",Sweden:"PTS (Post- och telestyrelsen)",Netherlands:"ACM (Autoriteit Consument & Markt)",Spain:"Secretaría de Estado de Digitalización e Inteligencia Artificial",Italy:"AgID (Agenzia per l'Italia Digitale)",Belgium:"SPF Économie",Poland:"Ministerstwo Cyfryzacji",Finland:"Traficom",Ireland:"National Disability Authority",Austria:"BMDW / digitale Barrierefreiheit","Other EU":"your national market surveillance authority"};
+const DOCS={
+"doc-checklist":`# Manual checks (do these yourself — a scanner cannot test them)
+Automated scans only catch part of the rules. Do these checks as well and keep a dated note.
+
+1. Accessibility statement: published on your site, linked in the footer on every page, and it includes a working contact email/form for accessibility issues.
+2. Keyboard only: go through the homepage, a product page and checkout using only Tab / Shift+Tab / Enter / Space. You must be able to reach and use everything, with no traps.
+3. Visible focus: when you Tab to a button/link/field, you can clearly see where you are.
+4. Form errors in text: if a field is wrong, the message is written in text (not just red colour) and points to the field.
+5. Zoom and small screen: at 200% zoom and at 320px width nothing important is cut off or needs sideways scrolling (especially checkout).
+6. Screen reader spot check: test homepage, product page and checkout with NVDA+Firefox or VoiceOver+Safari. Names, labels and order should make sense.
+7. Images: meaningful images have useful alt text; decorative icons are hidden from assistive tech.
+8. PDFs: invoices, terms, manuals, catalogues are tagged, selectable (not scanned images), and have a Title and Language set.
+9. Third-party widgets: chat, reviews, cookie banner, payment iframes tested; ask the vendor for an accessibility report (VPAT/ACR).
+10. Evidence folder: keep this report, screenshots, and any PDF check reports with today's date.
+
+Note: Small "micro" businesses (under 10 staff AND under €2M turnover/balance sheet) are exempt from EAA service rules in some cases, but not from product rules. Confirm with qualified counsel for your country.`,
+"doc-pdfsop":`# How to fix a PDF (simple Acrobat steps)
+Goal: make the PDF readable by assistive tech and pass basic checks.
+
+1. If it is a scanned/image PDF: Tools → Scan & OCR → Recognize Text → In This File. (A scanned PDF is just pictures of text.)
+2. Set the title and language: File → Properties → Description → Title (a real title). Initial View → Show: Document Title. Advanced → Reading Options → Language.
+3. Auto-tag it: Tools → Accessibility → Autotag Document.
+4. Check reading order and headings: open the Tags panel. Headings should go H1 → H2 → H3 in order. Text/lists/tables should read in the right order.
+5. Add alt text to images: right-click each Figure → Properties → Alternate Text. Mark decorative images as Artifact.
+6. Run the check: Tools → Accessibility → Full Check. Save the report with today's date as evidence.
+7. For store PDFs (invoices, packing slips, T&Cs): export from a template that produces tagged PDFs, or fix the template once and re-export.
+
+If you don't have Acrobat: keep the source file (Word/Google Docs) structured with real headings and export as a tagged PDF.`,
+"doc-rfi":`# Questions to ask your web agency / vendor
+Copy and send these. You want clear written answers.
+
+1. Can you give us a current accessibility report (VPAT/ACR) mapped to EN 301 549 / WCAG 2.1 AA?
+2. Which parts are NOT covered (chat widget, reviews, cookie banner, payment iframe, theme apps)?
+3. How do you test keyboard use and screen readers (NVDA / VoiceOver) before release?
+4. If we find a serious blocker (can't buy, can't read a form), how fast will you fix it (SLA)?
+5. Are your invoices/packing slips/receipts PDFs tagged and readable (Title and Language set)?
+6. Can you give us an accessibility statement snippet and a contact route for accessibility problems?
+7. When you deliver, will you give us a dated test report we can keep as evidence?`,
+"doc-help":`# How to use EAA-Scan (simple)
+This tool checks a web page and your PDFs for common European Accessibility Act (EAA) problems and gives you a report.
+
+THE EASIEST WAY (hosted demo)
+1. Enter your page URL.
+2. Click "Scan this URL". The tool fetches that public page and scans it. (Nothing is stored.)
+3. Optionally drop in your PDFs (invoices, terms, manuals).
+4. Read the score and the "What to fix first" list.
+5. Download the PDF report, the CSV fix tracker, and the accessibility statement.
+
+IF THE URL CAN'T BE FETCHED (or you are offline)
+1. Open your page in a browser.
+2. Press Ctrl+U (Windows) or Cmd+Option+U (Mac) to see the page source. Select all and Copy.
+3. Paste it into "Page HTML source" and click "Run diagnostic".
+   (This is "View page source", not the Inspect/Developer panel.)
+
+ON YOUR OWN COMPUTER (no copy-paste, scans live pages)
+- Double-click run-scan.bat (Windows) or run-scan.sh (Mac/Linux) and answer the 4 questions.
+- Needs Python installed (python.org). The wizard tells you what to do.
+
+WHAT THE TABS MEAN
+- Diagnostic: the scan and the report.
+- Priority Checklist: manual checks a scanner cannot do.
+- PDF Tagging SOP: how to fix a PDF.
+- Vendor RFI: questions to send to your agency/vendor.
+- How to use: this page.
+
+IMPORTANT
+- This is an automated pre-flight, not a legal certificate or a full audit.
+- It finds common blockers (missing statement link, missing language, bad alt text, unlabelled form fields, heading/keyboard issues, untagged PDFs, etc.).
+- Fix blockers first, re-scan, and keep the dated report as evidence. For legal certainty, get a qualified accessibility audit/review.`};
+for(const k in DOCS) document.getElementById(k).textContent=DOCS[k];
+
+const tabs=Array.from(document.querySelectorAll('.tab'));
+function activateTab(t,focus){
+  tabs.forEach(x=>{const on=x===t;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false');x.tabIndex=on?0:-1;});
+  document.querySelectorAll('.pane').forEach(x=>x.classList.toggle('on',x.id==='pane-'+t.dataset.tab));
+  if(focus)t.focus();
+}
+tabs.forEach((t,i)=>{
+  t.addEventListener('click',()=>activateTab(t,false));
+  t.addEventListener('keydown',e=>{
+    let j=-1;
+    if(e.key==='ArrowRight')j=(i+1)%tabs.length;
+    else if(e.key==='ArrowLeft')j=(i-1+tabs.length)%tabs.length;
+    else if(e.key==='Home')j=0;
+    else if(e.key==='End')j=tabs.length-1;
+    if(j>=0){e.preventDefault();activateTab(tabs[j],true);}
+  });
+});
+
+let pdfFiles=[],lastResults=null,lastMeta=null;
+const el=id=>document.getElementById(id);
+el('drop').addEventListener('click',()=>el('pdfs').click());
+el('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el('pdfs').click();}});
+el('pdfs').addEventListener('change',e=>{pdfFiles=Array.from(e.target.files);updateFiles();});
+el('drop').addEventListener('dragover',e=>e.preventDefault());
+el('drop').addEventListener('drop',e=>{e.preventDefault();pdfFiles=Array.from(e.dataTransfer.files).filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');updateFiles();});
+function updateFiles(){el('filelist').textContent=pdfFiles.map(f=>'• '+f.name+' ('+Math.round(f.size/1024)+' KB)').join('\n');}
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function F(id,sev,title,clause,where,detail,fix){return{check:id,severity:sev,title,clause,where,detail,fix};}
+function hexRgb(s){s=s.trim().replace(/^#/,'');if(s.length===3)s=s.split('').map(c=>c+c).join('');if(/^[0-9a-f]{6}$/i.test(s))return[0,2,4].map(i=>parseInt(s.substr(i,2),16));const m=s.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);return m&&[m[1],m[2],m[3]].every(v=>+v<=255)?[+m[1],+m[2],+m[3]]:null;}
+function lum(c){const v=c.map(x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2];}
+function contrast(a,b){const[x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05);}
+
+function auditHtml(src,label){
+  const out=[],doc=new DOMParser().parseFromString(src,'text/html');
+  const lang=doc.documentElement.getAttribute('lang');
+  const links=Array.from(doc.querySelectorAll('a[href]'));
+  const stmt=links.filter(a=>STMT.some(w=>((a.getAttribute('href')||'')+' '+(a.textContent||'')+' '+(a.getAttribute('aria-label')||'')).toLowerCase().includes(w)));
+  const footer=doc.querySelector('footer');
+  const footerStmt=footer?Array.from(footer.querySelectorAll('a[href]')).filter(a=>STMT.some(w=>((a.getAttribute('href')||'')+' '+(a.textContent||'')).toLowerCase().includes(w))):[];
+  if(!stmt.length)out.push(F('URL-01','Blocker','No accessibility statement link found','EAA Art. 6 / National transposition; EN 301 549 §9',label,'No link whose text or URL mentions accessibility / Barrierefreiheit / accessibilité.','Publish an EAA accessibility statement and link it in the global footer with a working feedback contact.'));
+  else if(!footerStmt.length)out.push(F('URL-01','Medium','Accessibility statement not linked from footer','EAA Art. 6 / National transposition',label,'Statement candidate: '+stmt[0].getAttribute('href').slice(0,80),'Add a persistent footer link labelled "Accessibility statement" / "Barrierefreiheit" on every page.'));
+  if(!lang||!/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(lang))out.push(F('URL-02','High','Missing or invalid document language','EN 301 549 §9.3.1.1 / WCAG 3.1.1 (A)',label,'<html lang> = '+JSON.stringify(lang),'Set the primary language on <html>, e.g. <html lang="de">.'));
+  const title=(doc.querySelector('title')?.textContent||'').trim();
+  if(!title)out.push(F('URL-03','Medium','Empty or missing page <title>','EN 301 549 §9.2.4.2 / WCAG 2.4.2 (A)',label,'No descriptive <title> element.','Add a unique descriptive <title>.'));
+  const vp=(doc.querySelector('meta[name="viewport"]')?.getAttribute('content')||'');
+  if(/user-scalable\s*=\s*no/i.test(vp)||/maximum-scale\s*=\s*1(\.0)?\b/i.test(vp))out.push(F('URL-04','High','Pinch-to-zoom disabled by viewport meta','EN 301 549 §9.1.4.4 / WCAG 1.4.4 (A)',label,'viewport='+vp,'Remove user-scalable=no and maximum-scale=1; use content="width=device-width, initial-scale=1".'));
+  const imgs=Array.from(doc.querySelectorAll('img')).filter(i=>!i.hasAttribute('alt'));
+  if(imgs.length)out.push(F('URL-05','High',imgs.length+' <img> missing alt attribute','EN 301 549 §9.1.1.1 / WCAG 1.1.1 (A)',label,'Examples: '+imgs.slice(0,3).map(i=>(i.getAttribute('src')||'(no src)').slice(0,60)).join(', '),'Add concise descriptive alt="..." for meaningful images, or alt="" for decorative ones.'));
+  const fields=Array.from(doc.querySelectorAll('input,select,textarea')).filter(f=>!['hidden','submit','button','reset','image'].includes((f.getAttribute('type')||'').toLowerCase()));
+  const labeled=f=>{const id=f.getAttribute('id');return (id&&doc.querySelector('label[for="'+CSS.escape(id)+'"]'))||f.getAttribute('aria-label')||f.getAttribute('aria-labelledby')||f.getAttribute('title')||f.closest('label');};
+  const unlabeled=fields.filter(f=>!labeled(f));
+  if(unlabeled.length)out.push(F('URL-06','Blocker',unlabeled.length+' form control(s) without a programmatic label','EN 301 549 §9.1.3.1, §9.3.3.2 / WCAG 1.3.1, 3.3.2 (A)',label,'Examples: '+unlabeled.slice(0,5).map(f=>f.tagName.toLowerCase()+(f.getAttribute('name')?'[name='+f.getAttribute('name')+']':'')).join(', '),'Associate <label for="field-id"> with each input (or aria-label). Checkout/login fields are top enforcement targets.'));
+  const badFocus=[];
+  for(const e of doc.querySelectorAll('a,button')){
+    const ti=e.getAttribute('tabindex')||'',named=['aria-label','title','aria-labelledby'].some(k=>(e.getAttribute(k)||'').trim())||!!(e.textContent||'').trim()||!!e.querySelector('img[alt]:not([alt=""])');
+    if(e.getAttribute('aria-hidden')==='true')badFocus.push('<'+e.tagName.toLowerCase()+'>[aria-hidden=true] (focusable)');
+    const roving=['tab','option','radio','menuitem','menuitemradio','menuitemcheckbox','gridcell','treeitem'].includes((e.getAttribute('role')||'').toLowerCase());
+    if(/^-[1-9]\d*$/.test(ti)&&!roving)badFocus.push('<'+e.tagName.toLowerCase()+'>[tabindex='+ti+'] (removed from keyboard order)');
+    else if(/^[1-9]\d*$/.test(ti))badFocus.push('<'+e.tagName.toLowerCase()+'>[tabindex='+ti+'] (breaks natural focus order)');
+    if(!named)badFocus.push('<'+e.tagName.toLowerCase()+'>[no accessible name; '+(e.getAttribute('href')||e.getAttribute('type')||'control').slice(0,40)+']');
+    if(badFocus.length>=5)break;
+  }
+  if(badFocus.length)out.push(F('URL-07','High',badFocus.length+' interactive element(s) with focus-order or accessible-name defects','EN 301 549 §9.2.1.1, §9.4.1.2 / WCAG 2.1.1 (A), 2.4.3 (A), 4.1.2 (A)',label,'Examples: '+badFocus.join(', '),'Give icon-only links/buttons an aria-label or visible text. Remove positive tabindex and aria-hidden from focusable controls; roving tabindex is acceptable only with arrow-key navigation.'));
+  const hs=Array.from(doc.querySelectorAll('h1,h2,h3,h4,h5,h6')).map(h=>+h.tagName[1]);
+  const skips=[];if(!hs.length)skips.push('no headings');else{if(hs[0]!==1)skips.push('starts at H'+hs[0]);for(let i=1;i<hs.length;i++)if(hs[i]>hs[i-1]+1)skips.push('H'+hs[i-1]+' → H'+hs[i]);}
+  if(skips.length)out.push(F('URL-08','Medium','Broken heading hierarchy','EN 301 549 §9.1.3.1 / WCAG 1.3.1 (A)',label,skips.slice(0,4).join('; '),'Use one <h1> and sequential H1 → H2 → H3 levels without skipping.'));
+  const ifr=Array.from(doc.querySelectorAll('iframe')).filter(f=>!(f.getAttribute('title')||'').trim());
+  if(ifr.length)out.push(F('URL-09','High',ifr.length+' <iframe> missing title','EN 301 549 §9.4.1.2 / WCAG 2.4.1, 4.1.2 (A)',label,'Examples: '+ifr.slice(0,3).map(f=>(f.getAttribute('src')||'(no src)').slice(0,60)).join(', '),'Add a descriptive title="..." to every iframe (payment, maps, chat).'));
+  const bad=[];
+  for(const e of doc.querySelectorAll('[style]')){
+    const s=e.getAttribute('style')||'',fg=s.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i),bg=s.match(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i);
+    if(!fg||!bg)continue;const c1=hexRgb(fg[1]),c2=hexRgb(bg[1]);if(!c1||!c2)continue;
+    const r=contrast(c1,c2);if(r<4.5)bad.push('<'+e.tagName.toLowerCase()+'> '+fg[1].trim()+' on '+bg[1].trim()+' = '+r.toFixed(2)+':1');
+  }
+  if(bad.length)out.push(F('URL-10','Blocker','Inline text contrast below 4.5:1','EN 301 549 §9.1.4.3 / WCAG 1.4.3 (AA)',label,bad.slice(0,3).join('; '),'Darken foreground or lighten background until >= 4.5:1 (large text >= 3:1). External CSS requires axe DevTools.'));
+  return out;
+}
+
+async function inflate(bytes){
+  try{
+    const ds=new DecompressionStream('deflate');
+    const s=new Blob([bytes]).stream().pipeThrough(ds);
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }catch(e){return bytes;}
+}
+function latin(bytes){let s='';for(let i=0;i<bytes.length;i+=4096)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+4096));return s;}
+async function auditPdf(buf,name){
+  const out=[],raw=new Uint8Array(buf),S=latin(raw),where='PDF: '+name;
+  if(!S.startsWith('%PDF-'))return[F('PDF-00','High','Not a valid PDF','EN 301 549 §10',where,'Missing %PDF- header.','Export as a standard PDF.')];
+  const objRe=/(\d+)\s+\d+\s+obj([\s\S]*?)endobj/g;
+  let m,dicts=[],streams=[];
+  while((m=objRe.exec(S))){const body=m[2];dicts.push(body);
+    const s=body.match(/stream\r?\n([\s\S]*?)\r?\nendstream/);
+    if(s){const b=new Uint8Array(s[1].length);for(let i=0;i<b.length;i++)b[i]=s[1].charCodeAt(i)&255;
+      streams.push(/FlateDecode/.test(body.slice(0,body.indexOf('stream')))?await inflate(b):b);}
+  }
+  let all=dicts.join('\n');
+  for(const st of streams)all+=latin(st);
+  const marked=/MarkInfo\s*<<[^>]*?Marked\s+true/s.test(all);
+  if(!marked)out.push(F('PDF-01','Blocker','PDF is not tagged (/Marked true missing)','EN 301 549 §10.1.3.1 / PDF/UA (ISO 14289)',where,'No /MarkInfo << /Marked true >> in the PDF catalog.','In Acrobat: Tools → Accessibility → Autotag Document, fix tags/reading order, then Full Check.'));
+  const hasText=/\bBT\b[\s\S]{0,4000}?\b(?:Tj|TJ)\b/.test(streams.map(latin).join('\n'))||/\/Font\b/.test(all);
+  if(!hasText)out.push(F('PDF-02','Blocker','Image-only PDF with no OCR text layer','EN 301 549 §10.1.4.5 / WCAG 1.1.1 (A)',where,'No text-drawing operators (BT/Tj/TJ) or /Font resources found.','Run OCR (Acrobat: Tools → Scan & OCR → Recognize Text) before tagging.'));
+  if(!/\/Lang\s*\(/.test(all))out.push(F('PDF-03','High','PDF language not declared (/Lang)','EN 301 549 §10.3.1.1 / WCAG 3.1.1 (A)',where,'No /Lang entry found.','Set /Lang (e.g. de-DE) in Acrobat: File → Properties → Advanced → Language.'));
+  const title=/\/Title\s*\(([^)]{1,300})\)/.test(all),display=/\/DisplayDocTitle\s+true/.test(all);
+  if(!title||!display)out.push(F('PDF-04','High','PDF title missing or not used as window title','EN 301 549 §10.2.4.2 / WCAG 2.4.2 (A)',where,'/Title='+(title?'yes':'no')+', /DisplayDocTitle='+(display?'yes':'no')+'.','Set a meaningful Title and Initial View → Show: Document Title.'));
+  const struct=/\/StructTreeRoot\b/.test(all),heads=(all.match(/\/H[1-6]\b/g)||[]).length;
+  if(marked&&!struct)out.push(F('PDF-05','Medium','No logical structure tree (/StructTreeRoot)','EN 301 549 §10.1.3.1',where,'Tagged flag set but no structure tree.','Use Acrobat Autotag Document and correct heading levels in the Tags panel.'));
+  else if(marked&&!heads)out.push(F('PDF-05','Medium','No logical heading tags (H1–H6)','EN 301 549 §10.1.3.1',where,'Structure tree found but zero /H1–/H6 tags.','Tag headings as <H1>, <H2>, <H3> in logical order.'));
+  const figs=(all.match(/<Figure\b|\/Figure\b/g)||[]).length,alts=(all.match(/\/Alt\s*\(/g)||[]).length;
+  if(figs&&alts<figs)out.push(F('PDF-06','High',(figs-alts)+' of '+figs+' figure(s) missing /Alt text','EN 301 549 §10.1.1.1 / WCAG 1.1.1 (A)',where,'Found '+figs+' <Figure> tags and '+alts+' /Alt entries.','Right-click each <Figure> in Acrobat Tags → Properties → Alternate Text; mark decorative art as Artifact.'));
+  return out;
+}
+
+function buildPdfBlob(meta,findings){
+  const clean=s=>String(s).replace(/\n/g,' ').replace(/[^\x20-\x7E\xA0-\xFF]/g,'?').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+  const wrap=(t,w)=>{const words=String(t).split(/\s+/),lines=[];let cur='';for(const word of words){if((cur+' '+word).trim().length>w){if(cur)lines.push(cur);cur=word;}else cur=(cur+' '+word).trim();}if(cur)lines.push(cur);return lines.length?lines:[''];};
+  let y=800,pages=[],cur=[];
+  const put=(t,size=10,bold=false,x=42,indent=0)=>{
+    const w=indent?Math.max(40,Math.floor((500-indent)/(size/10))):Math.floor(510/(size/10));
+    for(const line of wrap(t,w)){if(y<58){pages.push(cur);cur=[];y=800;}cur.push([x+indent,y,size,bold,line]);y-=size+4;}
+  };
+  put('EAA-SCAN  |  DATED EVIDENCE REPORT',17,true);y-=4;
+  put('European Accessibility Act (Directive (EU) 2019/882) - EN 301 549 / WCAG 2.1 AA pre-flight',9);
+  put('Generated: '+meta.date+'   |   EAA-Scan v1.0   |   Ref: '+meta.ref,9);
+  if(meta.brand)put('Prepared by: '+meta.brand,9,true);
+  if(meta.license)put('Licensed to / buyer ref: '+meta.license,9);
+  y-=8;put('Scope: '+meta.scope,11,true);
+  if(meta.company)put('Organisation: '+meta.company+'   |   Country: '+meta.country,10);
+  put('Overall status: '+meta.status+'   |   Readiness score: '+meta.score+'/100',12,true);
+  const c=s=>findings.filter(f=>f.severity===s).length;
+  put('Blockers: '+c('Blocker')+'   High: '+c('High')+'   Medium: '+c('Medium')+'   Low: '+c('Low'),10);
+  put('Legal context: EAA obligations applied from 28 June 2025 to products and e-commerce services placed on the EU market. Keep this dated report as evidence of a documented compliance baseline and remediation plan. Automated pre-flight does not replace a full manual/assistive-technology audit.',9);
+  y-=10;
+  if(!findings.length){put('No automated blockers detected on the scanned sources.',11,true);put('Complete the manual Priority Checklist before claiming conformance.',9);}
+  else{put('FINDINGS (sorted by legal severity)',12,true);findings.forEach((f,i)=>{y-=4;
+    put((i+1)+'. ['+f.severity+'] '+f.check_id+' - '+f.title,10,true);
+    put('Clause: '+f.clause,9,10);put('Location: '+f.where,9,10);put('Evidence: '+f.detail,9,10);put('Fix: '+f.fix,9,10);});}
+  pages.push(cur);
+  let pdf='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n',offsets=[0],n=0;
+  const add=body=>{n++;offsets.push(pdf.length);pdf+=n+' 0 obj\n'+body+'\nendobj\n';return n;};
+  const fr=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  const fb=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  const pagesId=n+pages.length+1, blocks=[];let mcid=0;
+  const cids=pages.map((items,pi)=>{
+    const stream=items.map(([x,yy,size,bold,t])=>{
+      const tag=(size>=17&&bold)?'/H1':(size>=12&&bold?'/H2':'/P');
+      const id=mcid++;blocks.push({tag,pid:pagesId+pi+1,mcid:id});
+      return tag+' << /MCID '+id+' >> BDC\nBT /'+(bold?'F2':'F1')+' '+size+' Tf 1 0 0 1 '+x.toFixed(1)+' '+yy.toFixed(1)+' Tm ('+clean(t)+') Tj ET\nEMC';
+    }).join('\n');
+    return add('<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream');
+  });
+  const pids=cids.map(cid=>add('<< /Type /Page /Parent '+pagesId+' 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+fr+' 0 R /F2 '+fb+' 0 R >> >> /Contents '+cid+' 0 R >>'));
+  add('<< /Type /Pages /Kids ['+pids.map(i=>i+' 0 R').join(' ')+'] /Count '+pids.length+' >>');
+  const structRootId=n+blocks.length+1;
+  const elems=blocks.map(b=>add('<< /Type /StructElem /S '+b.tag+' /P '+structRootId+' 0 R /Pg '+b.pid+' 0 R /K '+b.mcid+' >>'));
+  add('<< /Type /StructTreeRoot /K ['+elems.map(i=>i+' 0 R').join(' ')+'] >>');
+  const cat=add('<< /Type /Catalog /Pages '+pagesId+' 0 R /MarkInfo << /Marked true >> /Lang (en-US) /StructTreeRoot '+structRootId+' 0 R /ViewerPreferences << /DisplayDocTitle true >> >>');
+  const info=add('<< /Title ('+clean('EAA-Scan Diagnostic Report - '+meta.ref)+') /Producer (EAA-Scan v1.0) >>');
+  const xref=pdf.length;
+  pdf+='xref\n0 '+(n+1)+'\n0000000000 65535 f \n'+offsets.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  pdf+='trailer\n<< /Size '+(n+1)+' /Root '+cat+' 0 R /Info '+info+' 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+  const bytes=new Uint8Array(pdf.length);for(let i=0;i<pdf.length;i++)bytes[i]=pdf.charCodeAt(i)&255;
+  return new Blob([bytes],{type:'application/pdf'});
+}
+function csvCell(v){let s=String(v||'').slice(0,600);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function buildCsv(findings){return ['Check,Severity,Issue,EN 301 549 / WCAG,Location,Detail,Fix,Owner,Status,Target Date,Verified Date']
+  .concat(findings.map(f=>[f.check,f.severity,f.title,f.clause,f.where,f.detail,f.fix,'','Open','',''].map(csvCell).join(','))).join('\r\n');}
+function buildStatement(meta,findings){
+  const blockers=findings.filter(f=>f.severity==='Blocker'||f.severity==='High');
+  const lims=blockers.length?blockers.slice(0,5).map(f=>f.title.toLowerCase()+' ('+f.check+', '+f.where+')').join('; '):'no known automated blockers at the date of assessment';
+  return `# Accessibility Statement for ${meta.company||'[Company Name]'}
+
+Last updated: ${meta.date}
+Diagnostic ref: ${meta.license?'EAA-Scan '+meta.license:'EAA-Scan pre-flight'}
+
+${meta.company||'[Company Name]'} is committed to ensuring digital accessibility for people with disabilities, in accordance with the European Accessibility Act (Directive (EU) 2019/882) and applicable national law (${meta.country}).
+
+**Conformance status:** ${meta.scope||'[URL]'} is **partially conformant** with EN 301 549 / WCAG 2.1 Level AA, based on an automated pre-flight diagnostic dated ${meta.date}. Automated testing does not cover all requirements; manual verification is in progress.
+
+**Known limitations:** ${lims}. Remediation is tracked internally with target dates.
+
+**Feedback and contact:** If you encounter an accessibility barrier, please contact ${meta.contact||'[accessibility@company.com]'} or [phone number]. We aim to respond within 5 business days.
+
+**Enforcement procedure:** If you are dissatisfied with our response, you may contact ${AUTH[meta.country]||AUTH['Other EU']}, or the enforcement body in your EU Member State.
+
+---
+Draft generated from an EAA-Scan diagnostic. Review and tailor with qualified legal counsel before publication; do not claim full conformance without a complete manual and assistive-technology audit.`;
+}
+function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+
+const SAMPLE_HTML=`<!doctype html>
+<html>
+<head><title>Shop</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+</head>
+<body>
+<h1>Nordic Goods</h1><h3>Summer sale</h3>
+<img src="/img/hero.jpg">
+<form><input type="email" name="email" placeholder="Email"></form>
+<a href="/cart" style="color:#cccccc;background-color:#ffffff">Cart</a>
+<button aria-label="Menu"></button>
+<footer><a href="/impressum">Imprint</a></footer>
+</body></html>`;
+el('sample').addEventListener('click',()=>{
+  el('company').value='Nordic Goods GmbH';el('country').value='Germany';
+  el('contact').value='accessibility@nordicgoods.example';
+  el('urls').value='https://shop.example.com';
+  el('html').value=SAMPLE_HTML;
+  el('run').click();
+});
+
+function renderResults(findings, meta, note){
+  const order={Blocker:0,High:1,Medium:2,Low:3};
+  findings.sort((a,b)=>(order[a.severity]??9)-(order[b.severity]??9)||a.check.localeCompare(b.check));
+  const blockers=findings.filter(f=>f.severity==='Blocker').length,highs=findings.filter(f=>f.severity==='High').length,mediums=findings.filter(f=>f.severity==='Medium').length;
+  const score=Math.max(0,100-blockers*16-highs*7-mediums*3);
+  const status=blockers?'Action needed (blockers found)':(highs?'At risk (high issues found)':'Baseline passed (no automated blockers)');
+  meta.score=score; meta.status=status;
+  lastResults=findings; lastMeta=meta;
+  const dialClass=blockers?'':(highs?'at-risk':'pass');
+  const top = findings.filter(f=>f.severity==='Blocker'||f.severity==='High').slice(0,3);
+  let out = (note?`<div class="note">${note}</div>`:'');
+  out+=`<div class="scorebox"><div class="dial ${dialClass}">${score}</div><div><div class="status">${esc(status)}</div>
+    <div class="stats">Readiness score ${score}/100 · ${findings.length} finding${findings.length===1?'':'s'} · <span style="color:#a83232;font-weight:700">${blockers} blocker</span> · <span style="color:#9a5a00;font-weight:700">${highs} high</span> · ${mediums} medium<br>
+    Ref ${esc(meta.ref)} · ${esc(meta.date)} · ${esc(meta.scope||'No source')}</div></div></div>`;
+  if(!findings.length) out+='<div class="note good"><b>No automated blockers found in what was scanned.</b> Good baseline — but automated checks cannot catch everything. Open the “Priority Checklist” tab and complete the manual checks before claiming conformance.</div>';
+  else {
+    out+=`<div class="note"><b>What to fix first (top legal-risk items):</b> ${top.length?'<ol class="steps">'+top.map(f=>`<li><b>${esc(f.severity)}</b> — ${esc(f.title)} <span class="small">(${esc(f.check)})</span></li>`).join('')+'</ol>':'See findings below.'}<div class="small" style="margin-top:8px">Automated pre-flight, not a legal certificate. Fix blockers first, then re-scan and keep the dated report as evidence.</div></div>`;
+    out+=findings.map(f=>`<div class="finding"><div class="top"><span class="badge b-${f.severity}">${f.severity}</span><span class="code">${f.check}</span><h3>${esc(f.title)}</h3></div>
+      <div class="meta"><b>Rule:</b> ${esc(f.clause)} &nbsp;|&nbsp; <b>Where:</b> ${esc(f.where)}<br><b>Evidence:</b> ${esc(f.detail)}</div>
+      <div class="fix"><b>How to fix:</b> ${esc(f.fix)}</div></div>`).join('');
+  }
+  el('results').innerHTML=out;
+  ['dl-pdf','dl-csv','dl-stmt','print'].forEach(id=>el(id).disabled=false);
+  if(meta.brand)el('hdr').textContent='EAA-Scan · '+meta.brand;
+}
+async function gatherPdfFindings(){
+  const out=[];
+  for(const f of pdfFiles){
+    if(f.size>15*1024*1024){out.push(F('PDF','Medium','PDF not scanned (file too large)','EN 301 549 §10.0',f.name,f.name+' ('+f.size+' bytes)','The 15 MB size limit was exceeded to keep the browser responsive.','Scan this PDF with the desktop/CLI tool (python3 eaa_scan.py --pdf \"'+f.name+'\") or export a smaller copy.'));continue;}
+    out.push(...auditPdf(new Uint8Array(await f.arrayBuffer()),f.name));
+  }
+  return out;
+}
+function makeMeta(urls, htmlSrc){
+  const now=new Date();
+  return {date:now.toISOString().slice(0,16).replace('T',' ')+' UTC',ref:'EAA-'+now.toISOString().slice(0,10).replace(/-/g,'')+'-'+String(now.getTime()).slice(-4),
+    company:el('company').value.trim(),country:el('country').value,contact:el('contact').value.trim(),brand:el('brand').value.trim(),
+    license:el('license').value.trim().slice(0,120),
+    scope:[...urls,...pdfFiles.map(f=>f.name),htmlSrc?'Pasted/Scanned HTML':'',].filter(Boolean).join(', '),score:0,status:''};
+}
+el('run').addEventListener('click',async()=>{
+  const btn=el('run');btn.disabled=true;btn.textContent='Scanning…';
+  try{
+    const urls=el('urls').value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+    const htmlSrc=el('html').value.trim();
+    const label=urls[0]||'Pasted HTML source';
+    let findings=[];
+    if(htmlSrc) findings=findings.concat(auditHtml(htmlSrc,label));
+    else if(urls.length) findings.push(F('INFO','Low','No page source to scan yet','EN 301 549 §9.0','Browser diagnostic',label,'You entered a URL but no page source was scanned. This browser page cannot read other websites by itself.','Click “Scan this URL” (works on the hosted demo) OR paste the page source (open the page → Ctrl+U / Cmd+Option+U → Select all → Copy → paste below). For an automatic live crawl on your computer use run-scan.bat / run-scan.sh.'));
+    else findings.push(F('INFO','Low','Nothing to scan yet','EN 301 549 §9.0','Browser diagnostic','—','No URL, no page source and no PDF was provided.','Enter a URL and click “Scan this URL”, or click “Load sample storefront”, or paste page source / drop a PDF.'));
+    findings=findings.concat(await gatherPdfFindings());
+    renderResults(findings, makeMeta(urls, htmlSrc), htmlSrc?'<b>Scanned the pasted page source.</b> Review the findings below, then download the report/CSV/statement.':'');
+  }catch(e){ el('results').innerHTML='<div class="note" style="border-color:#f0caca;background:#fff6f6;color:#8a2f2f"><b>Scan could not be completed.</b> '+esc(e&&e.message?e.message:String(e))+'</div>'; }
+  btn.disabled=false;btn.textContent='Run diagnostic (use pasted source / PDFs)';
+});
+el('scan-url').addEventListener('click',async()=>{
+  const btn=el('scan-url'); const url=el('urls').value.trim().split(/\s+/)[0]||'';
+  if(!url){ el('results').innerHTML='<div class="note" style="border-color:#f0caca;background:#fff6f6;color:#8a2f2f"><b>Enter a page URL first.</b> Example: https://yourstore.com</div>'; return; }
+  btn.disabled=true; btn.textContent='Fetching page…';
+  try{
+    const res = await fetch('/api/fetch-page?url='+encodeURIComponent(url), {headers:{'Accept':'application/json'}});
+    let data=null; try{ data=await res.json(); }catch{ data=null; }
+    if(!res.ok || !data || !data.ok){
+      const msg=(data&&data.error)?data.error:('The scan service could not fetch this page (HTTP '+res.status+').');
+      el('results').innerHTML='<div class="note" style="border-color:#f0d7a8;background:#fffaf0;color:#7a4a00"><b>Could not fetch that URL automatically.</b> '+esc(msg)+'<div class="small" style="margin-top:8px">You can still scan it: open the page → press <b>Ctrl+U</b> (or <b>Cmd+Option+U</b> on Mac) → Select all → Copy → paste into “Page HTML source”, then click “Run diagnostic”.</div></div>';
+    } else {
+      const htmlSrc = String(data.html||'');
+      el('html').value = htmlSrc;
+      const label = data.url || url;
+      let findings = auditHtml(htmlSrc, label);
+      findings = findings.concat(await gatherPdfFindings());
+      renderResults(findings, makeMeta([label], htmlSrc), '<b>Fetched and scanned:</b> '+esc(label)+' <span class="small">('+esc(String(data.bytes||htmlSrc.length))+' bytes)</span>. The page HTML was fetched just for this scan and was not stored. Review the findings below, then download the report.');
+    }
+  }catch(e){
+    el('results').innerHTML='<div class="note" style="border-color:#f0d7a8;background:#fffaf0;color:#7a4a00"><b>URL scan is not available here.</b> '+esc(e&&e.message?e.message:String(e))+'<div class="small" style="margin-top:8px">This happens when the page is opened as a local file (no scan service). Use the hosted demo, or paste the page source below (Ctrl+U → Select all → Copy), or run <code>run-scan.bat</code> / <code>run-scan.sh</code>.</div></div>';
+  }
+  btn.disabled=false; btn.textContent='Scan this URL';
+});
+el('dl-pdf').addEventListener('click',()=>dl(buildPdfBlob(lastMeta,lastResults),'EAA-Diagnostic-Report.pdf'));
+el('dl-csv').addEventListener('click',()=>dl(new Blob([buildCsv(lastResults)],{type:'text/csv;charset=utf-8'}),'EAA-Remediation-Tracker.csv'));
+el('dl-stmt').addEventListener('click',()=>dl(new Blob([buildStatement(lastMeta,lastResults)],{type:'text/markdown;charset=utf-8'}),'EAA-Accessibility-Statement.md'));
+el('print').addEventListener('click',()=>window.print());
+</script>
+</body>
+</html>
