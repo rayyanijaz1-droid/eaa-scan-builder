@@ -1,0 +1,27 @@
+{
+  "name": "eaa-scan-desktop",
+  "version": "1.3.0",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.eaa.scan",
+    "productName": "EAA-Scan",
+    "asar": false,
+    "files": [
+      "main.js",
+      "demo.html",
+      "index.html",
+      "config.js"
+    ],
+    "win": {
+      "target": "exe"
+    }
+  }
+}
