@@ -21,7 +21,8 @@
       "config.js"
     ],
     "win": {
-      "target": "exe"
+      "target": "portable",
+      "artifactName": "EAA-Scan.exe"
     }
   }
 }
