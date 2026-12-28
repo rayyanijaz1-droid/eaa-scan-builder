@@ -97,7 +97,6 @@ async function fetchApiPage(target) {
     if (ctype && !(ctype.includes('text/html') || ctype.includes('application/xhtml') || ctype.includes('text/plain'))) {
       return badResponse(415, 'That URL is not an HTML page (content-type: ' + ctype.split(';')[0] + ').');
     }
-    const buf = Buffer.alloc(0);
     const chunks = [];
     let total = 0;
     const reader = res.body.getReader();
@@ -139,29 +138,33 @@ const MIME = {
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
-protocol.handle('app', async (request) => {
-  const u = new URL(request.url);
-  const p = decodeURIComponent(u.pathname);
-  if (p.startsWith('/api/fetch-page')) {
-    const target = u.searchParams.get('url') || '';
-    const r = await fetchApiPage(target);
-    return new Response(JSON.stringify(r.json), {
-      status: r.status,
-      headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
-    });
-  }
-  let rel = p.replace(/^\/+/, '');
-  if (rel.includes('..') || rel.includes('\\')) return new Response('Forbidden', { status: 403 });
-  try {
-    const data = await fs.promises.readFile(path.join(__dirname, rel));
-    return new Response(data, { headers: { 'content-type': MIME[path.extname(rel).toLowerCase()] || 'application/octet-stream' } });
-  } catch {
-    return new Response('Not found', { status: 404 });
-  }
-});
+// protocol.handle needs the default session, so it must run after app is ready.
+function registerAppProtocol() {
+  protocol.handle('app', async (request) => {
+    const u = new URL(request.url);
+    const p = decodeURIComponent(u.pathname);
+    if (p.startsWith('/api/fetch-page')) {
+      const target = u.searchParams.get('url') || '';
+      const r = await fetchApiPage(target);
+      return new Response(JSON.stringify(r.json), {
+        status: r.status,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+      });
+    }
+    let rel = p.replace(/^\/+/, '');
+    if (rel.includes('..') || rel.includes('\\')) return new Response('Forbidden', { status: 403 });
+    try {
+      const data = await fs.promises.readFile(path.join(__dirname, rel));
+      return new Response(data, { headers: { 'content-type': MIME[path.extname(rel).toLowerCase()] || 'application/octet-stream' } });
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+  });
+}
 
 // ---------------------------------------------------------------- window
 app.whenReady().then(() => {
+  registerAppProtocol();
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
