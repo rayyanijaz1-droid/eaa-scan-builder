@@ -151,7 +151,7 @@ function registerAppProtocol() {
         headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
       });
     }
-    let rel = p.replace(/^\/+/, '');
+    let rel = p.replace(/^\/+/, '') || 'demo.html';
     if (rel.includes('..') || rel.includes('\\')) return new Response('Forbidden', { status: 403 });
     try {
       const data = await fs.promises.readFile(path.join(__dirname, rel));
@@ -171,5 +171,5 @@ app.whenReady().then(() => {
     title: 'EAA-Scan',
     webPreferences: { contextIsolation: true, nodeIntegration: false }
   });
-  win.loadURL('app://demo.html');
+  win.loadURL('app://app/demo.html');
 });
