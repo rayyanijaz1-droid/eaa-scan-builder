@@ -1,6 +1,6 @@
 {
   "name": "eaa-scan-desktop",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "main": "main.js",
   "scripts": {
@@ -14,15 +14,29 @@
     "appId": "com.eaa.scan",
     "productName": "EAA-Scan",
     "asar": false,
+    "icon": "assets/icon.ico",
     "files": [
       "main.js",
+      "preload.js",
       "demo.html",
       "index.html",
-      "config.js"
+      "config.js",
+      "assets/icon.ico"
     ],
     "win": {
-      "target": "portable",
-      "artifactName": "EAA-Scan.exe"
+      "target": "nsis",
+      "icon": "assets/icon.ico",
+      "artifactName": "EAA-Scan-Setup-v1.4.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "EAA-Scan",
+      "perMachine": false,
+      "installerLanguages": ["english"],
+      "deleteAppDataOnUninstall": false
     }
   }
 }
