@@ -6,15 +6,15 @@
  * Cloudflare Pages function implements (public http/https only,
  * private/localhost IPs blocked, max 2 redirects, 15s timeout, 2MB cap).
  */
-const { app, BrowserWindow, protocol } = require('electron');
+const { app, BrowserWindow, protocol, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
-// ---------------------------------------------------------------- SSRF guard + fetch (ported from site/functions/api/fetch-page.js)
+// ---------------------------------------------------------------- SSRF guard + fetch (ported from site/_worker.js)
 const MAX_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 15000;
 const MAX_REDIRECTS = 2;
-const UA = 'EAA-Scan/1.3 (+https://eaa-scan.pages.dev; accessibility pre-flight)';
+const UA = 'EAA-Scan/1.4 (+https://eaa-scan.pages.dev; accessibility pre-flight)';
 
 function isPrivate(hostname) {
   const h = hostname.toLowerCase().replace(/^\[|\]$/g, '');
@@ -162,14 +162,57 @@ function registerAppProtocol() {
   });
 }
 
+// ---------------------------------------------------------------- desktop evidence folder
+function reportsRoot() {
+  return path.join(app.getPath('documents'), 'EAA-Scan Reports');
+}
+
+function safeName(s) {
+  return String(s || '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80) || 'report';
+}
+
+ipcMain.handle('eaa:save-evidence', async (_event, ref, files) => {
+  const dir = path.join(reportsRoot(), safeName(ref));
+  fs.mkdirSync(dir, { recursive: true });
+  const written = [];
+  for (const f of (Array.isArray(files) ? files : [])) {
+    const name = safeName(f && f.name);
+    if (!name || name === '.' || name === '..') continue;
+    const dest = path.join(dir, name);
+    fs.writeFileSync(dest, Buffer.from(String((f && f.base64) || ''), 'base64'));
+    written.push(name);
+  }
+  return { ok: true, dir, files: written };
+});
+
+ipcMain.handle('eaa:open-reports-folder', async () => {
+  const dir = reportsRoot();
+  fs.mkdirSync(dir, { recursive: true });
+  const err = await shell.openPath(dir);
+  return { ok: !err, dir, error: err || null };
+});
+
 // ---------------------------------------------------------------- window
 app.whenReady().then(() => {
   registerAppProtocol();
+  Menu.setApplicationMenu(null);
   const win = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    title: 'EAA-Scan',
-    webPreferences: { contextIsolation: true, nodeIntegration: false }
+    width: 1300,
+    height: 840,
+    minWidth: 1024,
+    minHeight: 680,
+    title: 'EAA-Scan — Accessibility Pre-Flight Diagnostic',
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
+    autoHideMenuBar: true,
+    show: false,
+    backgroundColor: '#f6f8fb',
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      preload: path.join(__dirname, 'preload.js')
+    }
   });
+  win.once('ready-to-show', () => win.show());
   win.loadURL('app://app/demo.html');
 });
