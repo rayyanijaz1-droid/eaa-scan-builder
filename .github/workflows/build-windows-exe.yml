@@ -13,17 +13,20 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install dependencies
         run: npm install
 
-      - name: Build exe (Electron)
+      - name: Generate app icon
+        run: node make-icon.js
+
+      - name: Build Windows installer (Electron + NSIS)
         run: npx electron-builder --win
 
-      - name: Upload exe artifact
+      - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: EAA-Scan-Windows
-          path: dist/EAA-Scan.exe
+          name: EAA-Scan-Windows-Installer
+          path: dist/EAA-Scan-Setup-v1.4.exe
           if-no-files-found: error
